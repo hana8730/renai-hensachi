@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>恋愛偏差値診断</title>
+    <style>
+        :root {
+            --primary-pink: #ff45b1; --primary-hover: #e03299; --secondary-color: #fff0f6;
+            --text-color: #333333; --bg-color: #FFFFFF; --pink-deep:#df3c8d; --ink:#252126; --muted:#746d73;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Helvetica Neue', Arial, "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+            background-color: var(--secondary-color); color: var(--text-color); margin: 0; padding: 16px 16px 80px;
+            display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+        }
+        .container {
+            background-color: var(--bg-color); width: 100%; max-width: 500px; border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(255, 69, 177, 0.15); padding: 32px 24px; text-align: center;
+        }
+        .screen { display: none; } .screen.active { display: block; }
+        h1 { color: var(--primary-pink); font-size: clamp(20px, 5vw, 26px); margin-top: 0; }
+        .btn {
+            background-color: var(--primary-pink); color: white; border: none; padding: 16px 24px; font-size: 17px;
+            border-radius: 10px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 10px;
+        }
+        .choice-btn {
+            background-color: white; color: var(--text-color); border: 2px solid var(--primary-pink); padding: 14px 16px;
+            margin-bottom: 12px; border-radius: 10px; cursor: pointer; width: 100%; text-align: left; font-size: 15px;
+        }
+        .choice-btn:hover { background-color: var(--primary-pink); color: white; }
+        .progress-wrap { background: #eee; border-radius: 10px; height: 8px; margin-bottom: 20px; overflow: hidden; }
+        .progress-bar { background: var(--primary-pink); height: 100%; border-radius: 10px; transition: width 0.4s ease; }
+        #question-badge { font-size: 13px; color: var(--primary-pink); font-weight: bold; margin-bottom: 8px; }
+        #question-text { font-size: clamp(16px, 4vw, 18px); font-weight: bold; margin-bottom: 20px; }
+        .rank-circle {
+            width: 120px; height: 120px; border-radius: 50%; margin: 10px auto 16px;
+            display: flex; align-items: center; justify-content: center; font-size: 56px; font-weight: 900; color: #fff;
+        }
+        .rank-S { background: linear-gradient(135deg,#f5d98b,#df3c8d); }
+        .rank-A { background: linear-gradient(135deg,#ff9de2,#ff45b1); }
+        .rank-B { background: linear-gradient(135deg,#3bb8e8,#4ecdc4); }
+        .rank-C { background: linear-gradient(135deg,#a8ff78,#78e08f); }
+        .rank-D { background: linear-gradient(135deg,#bbb,#888); }
+        .score-text { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+        .weak-box {
+            background: var(--secondary-color); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px;
+            text-align: left; font-size: 14px; line-height: 1.8;
+        }
+        .weak-box .label { font-size: 12px; font-weight: 900; color: var(--pink-deep); margin-bottom: 4px; }
+        .cta-box {
+            margin-top: 24px; padding: 20px 18px; border-radius: 14px;
+            background: linear-gradient(170deg,#faafa4 0%,#eb776e 100%); color: #fff; text-align: center;
+        }
+        .cta-btn {
+            display: block; background:#fff; color:#eb776e; font-weight:900; text-align:center; padding:14px;
+            border-radius:12px; text-decoration:none; font-size:16px; margin-top:14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div id="screen-cover" class="screen active">
+        <p style="font-size:13px;font-weight:900;color:var(--pink-deep);letter-spacing:.1em;margin-bottom:10px;">公式LINE登録特典</p>
+        <h1>恋愛偏差値診断</h1>
+        <p style="font-size:14px;color:var(--muted);line-height:1.8;margin-bottom:20px;">
+            11の質問に答えるだけで、<br>あなたの恋愛偏差値をS〜Dで判定。<br>
+            婚活で足りない3つのポイントもわかります。
+        </p>
+        <button class="btn" onclick="startQuiz()">診断をはじめる（1分）</button>
+    </div>
+
+    <div id="screen-quiz" class="screen">
+        <div class="progress-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+        <div id="question-badge"></div>
+        <p id="question-text"></p>
+        <div id="choices-container"></div>
+    </div>
+
+    <div id="screen-result" class="screen">
+        <p style="font-size:13px;color:#aaa;margin-bottom:4px;">あなたの恋愛偏差値は</p>
+        <div class="rank-circle" id="rank-circle">S</div>
+        <p class="score-text" id="score-text"></p>
+
+        <div style="text-align:left;font-weight:900;font-size:15px;margin-bottom:10px;">あなたに足りない3つのポイント</div>
+        <div id="weak-points"></div>
+
+        <div class="cta-box">
+            <div style="font-weight:900;font-size:16px;margin-bottom:8px;">もっと詳しく知りたい方へ</div>
+            <div style="font-size:13px;line-height:1.8;">
+                华僑流四柱推命での個別鑑定（20分・無料・Zoom）で、<br>
+                あなただけの改善ポイントをお伝えします。
+            </div>
+            <a class="cta-btn" href="https://timerex.net/s/h8730521_ab27/7c68097a" target="_blank">20分の個別鑑定を予約する</a>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let currentIdx = 0;
+    let scores = { dai: 0, com: 0, self: 0, listen: 0, action: 0, sogo: 0 };
+
+    const catLabel = { dai: "第一印象", com: "コミュニケーション", self: "自己開示", listen: "聞く力", action: "行動力" };
+    const catAdvice = {
+        dai: "第一印象・身だしなみが、もう少し磨かれるといいですよね。清潔感と写真の見せ方を見直してみましょう。",
+        com: "会話のキャッチボールが、少々苦手なようです。相手の話を受けてから自分の話をする意識を持てるといいですね。",
+        self: "自己開示が、もう少し増えるといいですよね。弱みや本音を見せることで、相手との距離が縮まります。",
+        listen: "聞く力が、少々足りないようです。相手の話に集中し、小さな変化に気づく観察力を鍛えられるといいですね。",
+        action: "行動力が、もう少し増えるといいですよね。気になる相手には自分からアクションを起こす習慣をつけてみましょう。"
+    };
+
+    const questions = [
+        { text: "初対面の人と会う前、身だしなみにどれくらい時間をかける？", choices: [
+            { text: "しっかり準備する", score: { dai: 2 } },
+            { text: "そこそこ気にする", score: { dai: 1 } },
+            { text: "あまり気にしない", score: { dai: 0 } },
+        ]},
+        { text: "プロフィール写真を撮る時、意識してることは？", choices: [
+            { text: "自然な表情や清潔感", score: { dai: 2 } },
+            { text: "角度や加工を工夫する", score: { dai: 1 } },
+            { text: "特に意識しない", score: { dai: 0 } },
+        ]},
+        { text: "会話が途切れた時、どうする？", choices: [
+            { text: "新しい話題を振る", score: { com: 2 } },
+            { text: "質問して相手に話してもらう", score: { com: 1 } },
+            { text: "相手が話し出すのを待つ", score: { com: 0 } },
+        ]},
+        { text: "相手の話に対して、自分の話をどれくらいする？", choices: [
+            { text: "半分半分くらい", score: { com: 2 } },
+            { text: "聞き役に回ることが多い", score: { com: 1 } },
+            { text: "自分の話が多くなりがち", score: { com: 0 } },
+        ]},
+        { text: "自分の弱みや失敗談を話すのは得意？", choices: [
+            { text: "得意、自然に話せる", score: { self: 2 } },
+            { text: "聞かれれば話す", score: { self: 1 } },
+            { text: "苦手、隠したい", score: { self: 0 } },
+        ]},
+        { text: "相手に本音で「これは嫌」と言えるタイプ？", choices: [
+            { text: "はっきり言える", score: { self: 2 } },
+            { text: "遠回しに伝える", score: { self: 1 } },
+            { text: "我慢してしまう", score: { self: 0 } },
+        ]},
+        { text: "相手が話してる時、次に何を話すか考えてる？", choices: [
+            { text: "相手の話に集中してる", score: { listen: 2 } },
+            { text: "半分くらい考えてしまう", score: { listen: 1 } },
+            { text: "次に何を話すか考えがち", score: { listen: 0 } },
+        ]},
+        { text: "相手の変化（髪型・雰囲気）に気づく方？", choices: [
+            { text: "すぐ気づいて伝える", score: { listen: 2 } },
+            { text: "気づくが言わない", score: { listen: 1 } },
+            { text: "あまり気づかない", score: { listen: 0 } },
+        ]},
+        { text: "気になる人ができたら、自分からアクションする？", choices: [
+            { text: "すぐ連絡・誘う", score: { action: 2 } },
+            { text: "様子を見てから", score: { action: 1 } },
+            { text: "相手からを待つ", score: { action: 0 } },
+        ]},
+        { text: "一度うまくいかなかったら、また挑戦する？", choices: [
+            { text: "すぐ次に切り替える", score: { action: 2 } },
+            { text: "少し時間を置いて再挑戦", score: { action: 1 } },
+            { text: "しばらく動けなくなる", score: { action: 0 } },
+        ]},
+        { text: "婚活で一番後回しにしてしまうことは？", choices: [
+            { text: "身だしなみやプロフィール磨き", score: { dai: 1, sogo: 1 } },
+            { text: "自分から連絡・行動すること", score: { action: 1, sogo: 1 } },
+            { text: "本音を伝えること", score: { self: 1, sogo: 1 } },
+        ]},
+    ];
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function startQuiz() { showScreen('screen-quiz'); showQuestion(); }
+
+    function showQuestion() {
+        const q = questions[currentIdx];
+        const progress = Math.round((currentIdx / questions.length) * 100);
+        document.getElementById('progress-bar').style.width = progress + '%';
+        document.getElementById('question-badge').innerText = `質問 ${currentIdx + 1} / ${questions.length}`;
+        document.getElementById('question-text').innerText = q.text;
+
+        const cont = document.getElementById('choices-container');
+        cont.innerHTML = '';
+        q.choices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.innerText = c.text;
+            btn.onclick = () => {
+                for (const key in c.score) scores[key] += c.score[key];
+                currentIdx++;
+                if (currentIdx < questions.length) { showQuestion(); } else { showResult(); }
+            };
+            cont.appendChild(btn);
+        });
+    }
+
+    function showResult() {
+        document.getElementById('progress-bar').style.width = '100%';
+
+        const total = scores.dai + scores.com + scores.self + scores.listen + scores.action + scores.sogo;
+        let rank = 'D';
+        if (total >= 20) rank = 'S';
+        else if (total >= 15) rank = 'A';
+        else if (total >= 10) rank = 'B';
+        else if (total >= 5) rank = 'C';
+
+        const circle = document.getElementById('rank-circle');
+        circle.innerText = rank;
+        circle.className = 'rank-circle rank-' + rank;
+        document.getElementById('score-text').innerText = `総合スコア ${total} / 22点`;
+
+        const cats = ['dai', 'com', 'self', 'listen', 'action'];
+        const sorted = cats.slice().sort((a, b) => scores[a] - scores[b]);
+        const weakest = sorted.slice(0, 3);
+
+        const wrap = document.getElementById('weak-points');
+        wrap.innerHTML = '';
+        weakest.forEach((cat, i) => {
+            const box = document.createElement('div');
+            box.className = 'weak-box';
+            box.innerHTML = `<div class="label">${i + 1}. ${catLabel[cat]}</div><div>${catAdvice[cat]}</div>`;
+            wrap.appendChild(box);
+        });
+
+        showScreen('screen-result');
+    }
+</script>
+</body>
+</html>
